@@ -1,0 +1,10 @@
+# OS and editor noise
+.DS_Store
+Thumbs.db
+desktop.ini
+*.log
+.vscode/
+.idea/
+
+# Local tooling (the app itself has no dependencies or build output)
+node_modules/

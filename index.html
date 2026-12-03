@@ -1,0 +1,743 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="description" content="Flow — a focused, offline-first task manager with priorities, deadlines, subtasks, recurring tasks and productivity insights." />
+  <meta name="theme-color" content="#f6f7fb" />
+  <title>Flow — Tasks &amp; Focus</title>
+  <script>
+    /* Set the theme before first paint to avoid a flash of the wrong palette. */
+    (function () {
+      try {
+        var pref = localStorage.getItem("flow.theme");
+        var dark = pref === "dark" || ((!pref || pref === "system") &&
+          window.matchMedia("(prefers-color-scheme: dark)").matches);
+        document.documentElement.setAttribute("data-theme", dark ? "dark" : "light");
+        var meta = document.querySelector('meta[name="theme-color"]');
+        if (meta) meta.setAttribute("content", dark ? "#0c0f14" : "#f6f7fb");
+      } catch (err) { /* storage blocked — default light */ }
+    })();
+  </script>
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='9' fill='%235b5bd6'/%3E%3Cpath d='M9 16.5l4.5 4.5L23 11.5' fill='none' stroke='white' stroke-width='3' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E" />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <noscript>
+    <div class="noscript">
+      <strong>Flow needs JavaScript.</strong>
+      Enable JavaScript in your browser to add and manage tasks. Your data stays in this browser.
+    </div>
+  </noscript>
+
+  <!-- Icon sprite -->
+  <svg class="sprite" aria-hidden="true" focusable="false" xmlns="http://www.w3.org/2000/svg">
+    <symbol id="i-check" viewBox="0 0 24 24"><path d="M4 12.5l5 5L20 6.5"/></symbol>
+    <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
+    <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="M16.5 16.5L21 21"/></symbol>
+    <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+    <symbol id="i-dashboard" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><rect x="14" y="14" width="7" height="7" rx="1.5"/></symbol>
+    <symbol id="i-today" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17M8.5 14.5l2.5 2.5 4.5-4.5"/></symbol>
+    <symbol id="i-upcoming" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+    <symbol id="i-all" viewBox="0 0 24 24"><path d="M8 6h13M8 12h13M8 18h13"/><circle cx="4" cy="6" r="1"/><circle cx="4" cy="12" r="1"/><circle cx="4" cy="18" r="1"/></symbol>
+    <symbol id="i-important" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-completed" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M8.5 12.2l2.4 2.4 4.6-4.8"/></symbol>
+    <symbol id="i-overdue" viewBox="0 0 24 24"><path d="M12 3.5L22 20.5H2z"/><path d="M12 9v5M12 17.2v.1"/></symbol>
+    <symbol id="i-bell" viewBox="0 0 24 24"><path d="M18 9a6 6 0 10-12 0c0 6-2 7-2 7h16s-2-1-2-7"/><path d="M10 20a2.2 2.2 0 004 0"/></symbol>
+    <symbol id="i-repeat" viewBox="0 0 24 24"><path d="M4.5 11a7.5 7.5 0 0112.7-5.4L20 8M20 4v4h-4M19.5 13a7.5 7.5 0 01-12.7 5.4L4 16M4 20v-4h4"/></symbol>
+    <symbol id="i-calendar" viewBox="0 0 24 24"><rect x="3.5" y="5" width="17" height="16" rx="2.5"/><path d="M8 3v4M16 3v4M3.5 10h17"/></symbol>
+    <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/></symbol>
+    <symbol id="i-edit" viewBox="0 0 24 24"><path d="M4 20h4l11-11a2.8 2.8 0 00-4-4L4 16v4z"/><path d="M13.5 6.5l4 4"/></symbol>
+    <symbol id="i-trash" viewBox="0 0 24 24"><path d="M4 7h16M9.5 7V4.5h5V7M6.5 7l.8 12.5h9.4L17.5 7"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M15 5.5A2.5 2.5 0 0012.5 3H6a2.5 2.5 0 00-2.5 2.5V12A2.5 2.5 0 006 14.5"/></symbol>
+    <symbol id="i-star" viewBox="0 0 24 24"><path d="M12 3.5l2.6 5.4 5.9.8-4.3 4.2 1 5.9-5.2-2.8-5.2 2.8 1-5.9L3.5 9.7l5.9-.8z"/></symbol>
+    <symbol id="i-tag" viewBox="0 0 24 24"><path d="M3.5 11.5V4.5a1 1 0 011-1h7l9 9-8 8z"/><circle cx="8" cy="8" r="1.3"/></symbol>
+    <symbol id="i-folder" viewBox="0 0 24 24"><path d="M3.5 6.5a1.5 1.5 0 011.5-1.5h4l2 2.5h8a1.5 1.5 0 011.5 1.5v9a1.5 1.5 0 01-1.5 1.5H5a1.5 1.5 0 01-1.5-1.5z"/></symbol>
+    <symbol id="i-sun" viewBox="0 0 24 24"><circle cx="12" cy="12" r="4.2"/><path d="M12 2.5v2M12 19.5v2M2.5 12h2M19.5 12h2M5 5l1.5 1.5M17.5 17.5L19 19M19 5l-1.5 1.5M6.5 17.5L5 19"/></symbol>
+    <symbol id="i-moon" viewBox="0 0 24 24"><path d="M20 14.5A8.5 8.5 0 019.5 4 8.5 8.5 0 1020 14.5z"/></symbol>
+    <symbol id="i-monitor" viewBox="0 0 24 24"><rect x="3" y="4.5" width="18" height="12" rx="2"/><path d="M8 20h8M12 16.5V20"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v11m0 0l-4-4m4 4l4-4M4 17v2.5h16V17"/></symbol>
+    <symbol id="i-upload" viewBox="0 0 24 24"><path d="M12 20V9m0 0L8 13m4-4l4 4M4 6.5V4h16v2.5"/></symbol>
+    <symbol id="i-keyboard" viewBox="0 0 24 24"><rect x="2.5" y="6" width="19" height="12" rx="2"/><path d="M6.5 10h.1M10 10h.1M13.5 10h.1M17 10h.1M6.5 13.5h.1M10 13.5h.1M13.5 13.5h.1M17 13.5h.1M8 17h8"/></symbol>
+    <symbol id="i-settings" viewBox="0 0 24 24"><path d="M4 7h7M17 7h3M4 12h7M17 12h3M4 17h7M17 17h3"/><circle cx="14" cy="7" r="2.2"/><circle cx="14" cy="12" r="2.2"/><circle cx="14" cy="17" r="2.2"/></symbol>
+    <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="M9 5l7 7-7 7"/></symbol>
+    <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M4 12h15m0 0l-6-6m6 6l-6 6"/></symbol>
+    <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M3.5 12.5h4l2 3h5l2-3h4"/><path d="M5.5 4.5h13L21 12v6.5a1.5 1.5 0 01-1.5 1.5h-15A1.5 1.5 0 013 18.5V12z"/></symbol>
+    <symbol id="i-flag" viewBox="0 0 24 24"><path d="M5 21V4m0 0h11l-1.5 4L16 12H5"/></symbol>
+    <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8.5"/><path d="M12 11v5M12 8v.1"/></symbol>
+    <symbol id="i-sparkle" viewBox="0 0 24 24"><path d="M12 3l1.8 5.2L19 10l-5.2 1.8L12 17l-1.8-5.2L5 10l5.2-1.8z"/></symbol>
+    <symbol id="i-filter" viewBox="0 0 24 24"><path d="M3.5 5.5h17l-6.5 7.5v6l-4 2v-8z"/></symbol>
+    <symbol id="i-grip" viewBox="0 0 24 24"><circle cx="9" cy="6" r="1.2"/><circle cx="15" cy="6" r="1.2"/><circle cx="9" cy="12" r="1.2"/><circle cx="15" cy="12" r="1.2"/><circle cx="9" cy="18" r="1.2"/><circle cx="15" cy="18" r="1.2"/></symbol>
+  </svg>
+
+  <div class="app">
+    <!-- ================= Sidebar ================= -->
+    <aside class="sidebar" id="sidebar" aria-label="Main navigation">
+      <div class="sidebar__head">
+        <a class="brand" href="#/dashboard" aria-label="Flow home">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">Flow</span>
+            <span class="brand__tag">Tasks &amp; focus</span>
+          </span>
+        </a>
+        <button type="button" class="icon-btn sidebar__close" id="nav-close" aria-label="Close navigation">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </div>
+
+      <nav class="sidebar__nav">
+        <p class="nav__label">Overview</p>
+        <a class="nav__link" href="#/dashboard" data-view="dashboard">
+          <svg class="icon" aria-hidden="true"><use href="#i-dashboard"></use></svg>
+          <span>Dashboard</span>
+        </a>
+
+        <p class="nav__label">Tasks</p>
+        <a class="nav__link" href="#/today" data-view="today">
+          <svg class="icon" aria-hidden="true"><use href="#i-today"></use></svg>
+          <span>My Day</span>
+          <span class="nav__badge" data-count="today"></span>
+        </a>
+        <a class="nav__link" href="#/upcoming" data-view="upcoming">
+          <svg class="icon" aria-hidden="true"><use href="#i-upcoming"></use></svg>
+          <span>Upcoming</span>
+          <span class="nav__badge" data-count="upcoming"></span>
+        </a>
+        <a class="nav__link" href="#/all" data-view="all">
+          <svg class="icon" aria-hidden="true"><use href="#i-all"></use></svg>
+          <span>All tasks</span>
+          <span class="nav__badge" data-count="all"></span>
+        </a>
+        <a class="nav__link" href="#/important" data-view="important">
+          <svg class="icon" aria-hidden="true"><use href="#i-important"></use></svg>
+          <span>Important</span>
+          <span class="nav__badge" data-count="important"></span>
+        </a>
+        <a class="nav__link" href="#/completed" data-view="completed">
+          <svg class="icon" aria-hidden="true"><use href="#i-completed"></use></svg>
+          <span>Completed</span>
+          <span class="nav__badge" data-count="completed"></span>
+        </a>
+        <a class="nav__link" href="#/overdue" data-view="overdue">
+          <svg class="icon" aria-hidden="true"><use href="#i-overdue"></use></svg>
+          <span>Overdue</span>
+          <span class="nav__badge nav__badge--danger" data-count="overdue"></span>
+        </a>
+
+        <div class="nav__section">
+          <div class="nav__label nav__label--row">
+            <span>Categories</span>
+            <button type="button" class="nav__add" id="btn-add-category" aria-label="Create a category" title="Create a category">
+              <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            </button>
+          </div>
+          <div class="nav__list" id="nav-categories"></div>
+        </div>
+
+        <div class="nav__section" id="tag-section" hidden>
+          <p class="nav__label">Tags</p>
+          <div class="tag-cloud" id="nav-tags"></div>
+        </div>
+      </nav>
+
+      <div class="sidebar__foot">
+        <div class="side-progress">
+          <div class="side-progress__head">
+            <span>Overall progress</span>
+            <b id="nav-progress-label">0%</b>
+          </div>
+          <div class="meter" aria-hidden="true"><span id="nav-progress-bar"></span></div>
+          <p class="side-progress__copy" id="nav-progress-copy">No tasks yet</p>
+        </div>
+        <div class="sidebar__tools">
+          <button type="button" class="icon-btn" id="theme-toggle" title="Switch theme" aria-label="Switch theme">
+            <svg class="icon" aria-hidden="true"><use href="#i-monitor" id="theme-icon"></use></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-data" title="Data &amp; settings" aria-label="Data and settings">
+            <svg class="icon" aria-hidden="true"><use href="#i-settings"></use></svg>
+          </button>
+          <button type="button" class="icon-btn" id="btn-shortcuts" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          </button>
+        </div>
+      </div>
+    </aside>
+
+    <div class="scrim" id="scrim" hidden></div>
+
+    <div class="main">
+      <!-- ================= Topbar ================= -->
+      <header class="topbar">
+        <button type="button" class="icon-btn topbar__menu" id="menu-btn" aria-label="Open navigation" aria-controls="sidebar" aria-expanded="false">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"></use></svg>
+        </button>
+
+        <div class="topbar__heading">
+          <h1 id="view-title" tabindex="-1">Dashboard</h1>
+          <p id="view-subtitle">Your productivity at a glance</p>
+        </div>
+
+        <div class="topbar__actions">
+          <div class="search" role="search">
+            <svg class="icon search__icon" aria-hidden="true"><use href="#i-search"></use></svg>
+            <label class="visually-hidden" for="search">Search tasks</label>
+            <input type="search" id="search" placeholder="Search tasks…  ( / )" autocomplete="off" spellcheck="false" />
+            <button type="button" class="search__clear" id="search-clear" aria-label="Clear search" hidden>
+              <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+            </button>
+          </div>
+
+          <button type="button" class="btn btn--primary topbar__new" id="btn-new">
+            <svg class="icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+            <span>New task</span>
+          </button>
+
+          <button type="button" class="icon-btn topbar__help" id="btn-help" title="Keyboard shortcuts (?)" aria-label="Keyboard shortcuts">
+            <svg class="icon" aria-hidden="true"><use href="#i-keyboard"></use></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="content" id="main" tabindex="-1">
+        <div class="banner" id="storage-banner" role="alert" hidden>
+          <svg class="icon" aria-hidden="true"><use href="#i-info"></use></svg>
+          <p id="banner-text">Changes can't be saved in this browser.</p>
+          <button type="button" class="btn btn--sm btn--soft" id="banner-export">Export a backup</button>
+          <button type="button" class="icon-btn" id="banner-close" aria-label="Dismiss">
+            <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+          </button>
+        </div>
+
+        <!-- ================= Dashboard ================= -->
+        <section class="view" id="view-dashboard" aria-labelledby="view-title">
+          <div class="dash-hero card">
+            <div class="dash-hero__copy">
+              <p class="eyebrow" id="dash-greeting">Welcome</p>
+              <h2 class="dash-hero__title" id="dash-title">A clear day ahead.</h2>
+              <p class="dash-hero__sub" id="dash-subtitle">Add a task to get started.</p>
+              <div class="dash-hero__actions">
+                <button type="button" class="btn btn--primary" id="dash-open-today">
+                  <svg class="icon" aria-hidden="true"><use href="#i-today"></use></svg>
+                  Open My Day
+                </button>
+                <button type="button" class="btn btn--soft" id="dash-open-all">Browse all tasks</button>
+              </div>
+            </div>
+            <div class="donut-wrap">
+              <svg class="donut" id="dash-donut" viewBox="0 0 120 120" role="img" aria-label="Completion">
+                <circle class="donut__track" cx="60" cy="60" r="52"></circle>
+                <circle class="donut__fill" cx="60" cy="60" r="52"></circle>
+              </svg>
+              <div class="donut__center">
+                <strong id="dash-pct">0%</strong>
+                <span>complete</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <article class="card kpi">
+              <span class="kpi__icon kpi__icon--success" aria-hidden="true"><svg class="icon"><use href="#i-completed"></use></svg></span>
+              <div class="kpi__body">
+                <p class="kpi__label">Completed</p>
+                <p class="kpi__value" id="kpi-done">0</p>
+                <p class="kpi__sub" id="kpi-done-sub">No tasks yet</p>
+              </div>
+            </article>
+            <article class="card kpi">
+              <span class="kpi__icon" aria-hidden="true"><svg class="icon"><use href="#i-inbox"></use></svg></span>
+              <div class="kpi__body">
+                <p class="kpi__label">Pending</p>
+                <p class="kpi__value" id="kpi-pending">0</p>
+                <p class="kpi__sub" id="kpi-pending-sub">Nothing open</p>
+              </div>
+            </article>
+            <article class="card kpi">
+              <span class="kpi__icon kpi__icon--danger" aria-hidden="true"><svg class="icon"><use href="#i-overdue"></use></svg></span>
+              <div class="kpi__body">
+                <p class="kpi__label">Overdue</p>
+                <p class="kpi__value" id="kpi-overdue">0</p>
+                <p class="kpi__sub" id="kpi-overdue-sub">Nothing late</p>
+              </div>
+            </article>
+            <article class="card kpi">
+              <span class="kpi__icon kpi__icon--warning" aria-hidden="true"><svg class="icon"><use href="#i-sparkle"></use></svg></span>
+              <div class="kpi__body">
+                <p class="kpi__label">Day streak</p>
+                <p class="kpi__value" id="kpi-streak">0</p>
+                <p class="kpi__sub" id="kpi-streak-sub">Complete a task today</p>
+              </div>
+            </article>
+          </div>
+
+          <div class="dash-grid">
+            <section class="card span-7">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Weekly activity</h2>
+                  <p class="panel-sub">Tasks completed over the last 7 days</p>
+                </div>
+              </header>
+              <div class="panel-body">
+                <div class="trend" id="trend-chart" role="img"></div>
+              </div>
+            </section>
+
+            <section class="card span-5">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Priority balance</h2>
+                  <p class="panel-sub">Open tasks by priority</p>
+                </div>
+                <span class="chip-static" id="priority-open-total">0 open</span>
+              </header>
+              <div class="panel-body" id="priority-breakdown"></div>
+            </section>
+
+            <section class="card span-7">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Today's focus</h2>
+                  <p class="panel-sub">Due today and overdue</p>
+                </div>
+                <button type="button" class="link-btn" data-nav="today">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+              </header>
+              <div class="panel-body panel-body--flush">
+                <ul class="mini-list" id="dash-today"></ul>
+              </div>
+            </section>
+
+            <section class="card span-5">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Next up</h2>
+                  <p class="panel-sub">Coming deadlines</p>
+                </div>
+                <button type="button" class="link-btn" data-nav="upcoming">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+              </header>
+              <div class="panel-body panel-body--flush">
+                <ul class="mini-list" id="dash-upcoming"></ul>
+              </div>
+            </section>
+
+            <section class="card span-6">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Projects</h2>
+                  <p class="panel-sub">Progress by category</p>
+                </div>
+              </header>
+              <div class="panel-body" id="dash-categories"></div>
+            </section>
+
+            <section class="card span-6">
+              <header class="panel-head">
+                <div>
+                  <h2 class="panel-title">Recently completed</h2>
+                  <p class="panel-sub">A little momentum</p>
+                </div>
+                <button type="button" class="link-btn" data-nav="completed">View all <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"></use></svg></button>
+              </header>
+              <div class="panel-body panel-body--flush">
+                <ul class="mini-list" id="dash-recent"></ul>
+              </div>
+            </section>
+          </div>
+        </section>
+
+        <!-- ================= Tasks ================= -->
+        <section class="view" id="view-tasks" aria-labelledby="view-title" hidden>
+          <form class="composer card" id="composer" novalidate autocomplete="off">
+            <div class="composer__row">
+              <svg class="icon composer__icon" aria-hidden="true"><use href="#i-plus"></use></svg>
+              <label class="visually-hidden" for="new-task">New task title</label>
+              <input type="text" id="new-task" maxlength="200" placeholder="Add a task…" aria-describedby="composer-hint" />
+              <button type="submit" class="btn btn--primary composer__add" id="composer-add">Add task</button>
+            </div>
+            <div class="composer__meta">
+              <label class="field-pill" title="Priority">
+                <span class="visually-hidden">Priority</span>
+                <span class="dot dot--medium" id="composer-prio-dot" aria-hidden="true"></span>
+                <select id="new-priority">
+                  <option value="low">Low</option>
+                  <option value="medium" selected>Medium</option>
+                  <option value="high">High</option>
+                </select>
+              </label>
+              <label class="field-pill" title="Due date">
+                <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+                <span class="visually-hidden">Due date</span>
+                <input type="date" id="new-due" />
+              </label>
+              <label class="field-pill" title="Category">
+                <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+                <span class="visually-hidden">Category</span>
+                <select id="new-category"><option value="">No category</option></select>
+              </label>
+              <label class="field-pill" title="Repeat">
+                <svg class="icon" aria-hidden="true"><use href="#i-repeat"></use></svg>
+                <span class="visually-hidden">Repeat</span>
+                <select id="new-repeat">
+                  <option value="none">No repeat</option>
+                  <option value="daily">Daily</option>
+                  <option value="weekly">Weekly</option>
+                  <option value="monthly">Monthly</option>
+                </select>
+              </label>
+              <span class="composer__hint" id="composer-hint">Press <kbd>Enter</kbd> to add · <kbd>N</kbd> from anywhere</span>
+            </div>
+          </form>
+
+          <div class="list-toolbar">
+            <div class="filters" role="group" aria-label="Filters">
+              <label class="filter" id="status-wrap" hidden>
+                <svg class="icon" aria-hidden="true"><use href="#i-filter"></use></svg>
+                <span class="visually-hidden">Status</span>
+                <select id="filter-status">
+                  <option value="any">Any status</option>
+                  <option value="active">Active</option>
+                  <option value="done">Completed</option>
+                </select>
+              </label>
+              <label class="filter">
+                <svg class="icon" aria-hidden="true"><use href="#i-flag"></use></svg>
+                <span class="visually-hidden">Priority</span>
+                <select id="filter-priority">
+                  <option value="all">All priorities</option>
+                  <option value="high">High priority</option>
+                  <option value="medium">Medium priority</option>
+                  <option value="low">Low priority</option>
+                </select>
+              </label>
+              <label class="filter">
+                <svg class="icon" aria-hidden="true"><use href="#i-calendar"></use></svg>
+                <span class="visually-hidden">Due date</span>
+                <select id="filter-due">
+                  <option value="any">Any due date</option>
+                  <option value="overdue">Overdue</option>
+                  <option value="today">Due today</option>
+                  <option value="week">Next 7 days</option>
+                  <option value="none">No due date</option>
+                </select>
+              </label>
+              <label class="filter">
+                <svg class="icon" aria-hidden="true"><use href="#i-folder"></use></svg>
+                <span class="visually-hidden">Category</span>
+                <select id="filter-category"><option value="">All categories</option></select>
+              </label>
+              <label class="filter">
+                <svg class="icon" aria-hidden="true"><use href="#i-tag"></use></svg>
+                <span class="visually-hidden">Tag</span>
+                <select id="filter-tag"><option value="">All tags</option></select>
+              </label>
+              <label class="filter filter--sort">
+                <svg class="icon" aria-hidden="true"><use href="#i-all"></use></svg>
+                <span class="visually-hidden">Sort by</span>
+                <select id="sort-select">
+                  <option value="smart">Smart order</option>
+                  <option value="due">Due date</option>
+                  <option value="priority">Priority</option>
+                  <option value="created">Newest first</option>
+                  <option value="alpha">Alphabetical</option>
+                  <option value="manual">Manual order</option>
+                </select>
+              </label>
+            </div>
+            <button type="button" class="link-btn" id="clear-filters" hidden>Clear filters</button>
+          </div>
+
+          <div class="task-panel card">
+            <div class="task-panel__head">
+              <div>
+                <p class="list-meta" id="list-meta" aria-live="polite">0 tasks</p>
+                <p class="list-sub" id="list-sub">Nothing to show</p>
+              </div>
+              <div class="task-panel__tools">
+                <button type="button" class="btn btn--sm btn--soft" id="btn-select-all">Select all</button>
+              </div>
+            </div>
+            <div class="meter meter--line" aria-hidden="true"><span id="list-progress"></span></div>
+            <ul class="task-list" id="task-list" aria-label="Task list"></ul>
+            <div class="empty" id="empty-state" hidden>
+              <div class="empty__icon" aria-hidden="true"><svg class="icon"><use href="#i-check"></use></svg></div>
+              <h3 id="empty-title">Nothing here yet</h3>
+              <p id="empty-text">Add your first task above — or press N from anywhere.</p>
+              <button type="button" class="btn btn--soft btn--sm" id="empty-action" hidden>Add a task</button>
+            </div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- ================= Bulk actions ================= -->
+  <div class="bulkbar" id="bulkbar" hidden role="region" aria-label="Bulk actions">
+    <span class="bulkbar__count"><b id="bulk-count">0</b> selected</span>
+    <div class="bulkbar__actions">
+      <button type="button" class="btn btn--sm btn--soft" id="bulk-complete">Complete</button>
+      <button type="button" class="btn btn--sm btn--soft" id="bulk-reopen">Reopen</button>
+      <button type="button" class="btn btn--sm btn--danger" id="bulk-delete">Delete</button>
+      <button type="button" class="icon-btn" id="bulk-cancel" aria-label="Clear selection">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+      </button>
+    </div>
+  </div>
+
+  <!-- ================= Task editor ================= -->
+  <div class="modal" id="editor-modal" hidden>
+    <div class="modal__backdrop" data-close="editor-modal"></div>
+    <div class="modal__panel modal__panel--wide" role="dialog" aria-modal="true" aria-labelledby="editor-title">
+      <header class="modal__head">
+        <div>
+          <h2 class="modal__title" id="editor-title">Edit task</h2>
+          <p class="modal__sub" id="editor-sub">Update the details and save.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close="editor-modal" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+
+      <form id="editor-form" class="modal__form" novalidate autocomplete="off">
+        <div class="modal__body">
+          <label class="field field--title">
+            <span class="field__label">Task title <span class="req" aria-hidden="true">*</span></span>
+            <input type="text" id="edit-title" maxlength="200" placeholder="What needs doing?" required />
+            <span class="field__error" id="edit-title-error" hidden>Please enter a title.</span>
+          </label>
+
+          <label class="field">
+            <span class="field__label">Notes</span>
+            <textarea id="edit-notes" rows="3" maxlength="2000" placeholder="Details, links, context…"></textarea>
+          </label>
+
+          <div class="field-grid">
+            <div class="field">
+              <span class="field__label" id="edit-priority-label">Priority</span>
+              <div class="segmented" role="radiogroup" aria-labelledby="edit-priority-label">
+                <label class="segmented__opt">
+                  <input type="radio" name="edit-priority" value="high" />
+                  <span class="segmented__face"><span class="dot dot--high" aria-hidden="true"></span>High</span>
+                </label>
+                <label class="segmented__opt">
+                  <input type="radio" name="edit-priority" value="medium" checked />
+                  <span class="segmented__face"><span class="dot dot--medium" aria-hidden="true"></span>Medium</span>
+                </label>
+                <label class="segmented__opt">
+                  <input type="radio" name="edit-priority" value="low" />
+                  <span class="segmented__face"><span class="dot dot--low" aria-hidden="true"></span>Low</span>
+                </label>
+              </div>
+            </div>
+
+            <label class="field">
+              <span class="field__label">Category</span>
+              <input type="text" id="edit-category" list="category-options" maxlength="32" placeholder="e.g. Work" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Due date</span>
+              <input type="date" id="edit-due" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Reminder</span>
+              <input type="datetime-local" id="edit-reminder" />
+            </label>
+
+            <label class="field">
+              <span class="field__label">Repeat</span>
+              <select id="edit-repeat">
+                <option value="none">Doesn't repeat</option>
+                <option value="daily">Daily</option>
+                <option value="weekly">Weekly</option>
+                <option value="monthly">Monthly</option>
+              </select>
+            </label>
+
+            <label class="field">
+              <span class="field__label">Tags <span class="field__hint">comma separated</span></span>
+              <input type="text" id="edit-tags" list="tag-options" maxlength="200" placeholder="design, deep-work" />
+            </label>
+          </div>
+
+          <label class="switch-row">
+            <span class="switch-row__copy">
+              <strong>Mark as important</strong>
+              <small>Pin this task to the Important view</small>
+            </span>
+            <span class="switch">
+              <input type="checkbox" id="edit-important" />
+              <span class="switch__track" aria-hidden="true"></span>
+            </span>
+          </label>
+
+          <div class="subtasks">
+            <div class="subtasks__head">
+              <span class="field__label">Subtasks <span class="subtasks__count" id="subtask-progress"></span></span>
+            </div>
+            <ul class="subtasks__list" id="subtask-list"></ul>
+            <div class="subtasks__add">
+              <label class="visually-hidden" for="subtask-input">New subtask</label>
+              <input type="text" id="subtask-input" maxlength="160" placeholder="Add a step and press Enter" />
+              <button type="button" class="btn btn--soft" id="subtask-add">Add</button>
+            </div>
+          </div>
+        </div>
+
+        <footer class="modal__foot">
+          <div class="modal__foot-left">
+            <button type="button" class="btn btn--ghost btn--danger" id="edit-delete">Delete</button>
+            <button type="button" class="btn btn--ghost" id="edit-duplicate">Duplicate</button>
+          </div>
+          <div class="modal__foot-right">
+            <button type="button" class="btn btn--ghost" data-close="editor-modal">Cancel</button>
+            <button type="submit" class="btn btn--primary" id="edit-save">Save task</button>
+          </div>
+        </footer>
+      </form>
+    </div>
+  </div>
+
+  <datalist id="category-options"></datalist>
+  <datalist id="tag-options"></datalist>
+
+  <!-- ================= Confirm dialog ================= -->
+  <div class="modal" id="confirm-modal" hidden>
+    <div class="modal__backdrop" data-close="confirm-modal"></div>
+    <div class="modal__panel modal__panel--narrow" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-message">
+      <div class="modal__body confirm">
+        <span class="confirm__icon" id="confirm-icon" aria-hidden="true">
+          <svg class="icon"><use href="#i-trash"></use></svg>
+        </span>
+        <h2 class="modal__title" id="confirm-title">Delete task?</h2>
+        <p class="modal__text" id="confirm-message">This action can be undone straight after.</p>
+      </div>
+      <footer class="modal__foot modal__foot--end">
+        <button type="button" class="btn btn--ghost" id="confirm-cancel">Cancel</button>
+        <button type="button" class="btn btn--danger" id="confirm-ok">Delete</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= Prompt dialog ================= -->
+  <div class="modal" id="prompt-modal" hidden>
+    <div class="modal__backdrop" data-close="prompt-modal"></div>
+    <div class="modal__panel modal__panel--narrow" role="dialog" aria-modal="true" aria-labelledby="prompt-title">
+      <header class="modal__head">
+        <div>
+          <h2 class="modal__title" id="prompt-title">New category</h2>
+          <p class="modal__sub" id="prompt-message">Keep related tasks together.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close="prompt-modal" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <label class="field">
+          <span class="field__label">Name</span>
+          <input type="text" id="prompt-input" maxlength="32" placeholder="e.g. Personal" data-autofocus />
+          <span class="field__error" id="prompt-error" hidden>Enter a name.</span>
+        </label>
+      </div>
+      <footer class="modal__foot modal__foot--end">
+        <button type="button" class="btn btn--ghost" id="prompt-cancel">Cancel</button>
+        <button type="button" class="btn btn--primary" id="prompt-ok">Create</button>
+      </footer>
+    </div>
+  </div>
+
+  <!-- ================= Data & settings ================= -->
+  <div class="modal" id="data-modal" hidden>
+    <div class="modal__backdrop" data-close="data-modal"></div>
+    <div class="modal__panel" role="dialog" aria-modal="true" aria-labelledby="data-title">
+      <header class="modal__head">
+        <div>
+          <h2 class="modal__title" id="data-title">Data &amp; settings</h2>
+          <p class="modal__sub" id="data-summary">Everything is stored in this browser.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close="data-modal" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <section class="settings-section">
+          <h3 class="settings-section__title">Reminders</h3>
+          <p class="modal__text">Flow can show a browser notification when a task reminder is due, as long as this page is open.</p>
+          <div class="settings-row">
+            <span class="settings-row__state" id="notify-status">Notifications are off</span>
+            <button type="button" class="btn btn--soft btn--sm" id="btn-notifications">Enable notifications</button>
+          </div>
+        </section>
+
+        <section class="settings-section">
+          <h3 class="settings-section__title">Backup &amp; restore</h3>
+          <p class="modal__text">Export every task, category and tag as JSON, or merge a previous backup back in. Importing never deletes existing tasks.</p>
+          <div class="settings-actions">
+            <button type="button" class="btn btn--primary btn--sm" id="btn-export">
+              <svg class="icon" aria-hidden="true"><use href="#i-download"></use></svg>
+              Export JSON
+            </button>
+            <label class="btn btn--soft btn--sm file-btn">
+              <svg class="icon" aria-hidden="true"><use href="#i-upload"></use></svg>
+              Import JSON
+              <input type="file" id="import-file" accept="application/json,.json" />
+            </label>
+          </div>
+        </section>
+
+        <section class="settings-section settings-section--danger">
+          <h3 class="settings-section__title">Danger zone</h3>
+          <p class="modal__text">Delete every task and category from this browser. Export a backup first if you might need them.</p>
+          <button type="button" class="btn btn--danger btn--sm" id="btn-clear-all">Delete all tasks</button>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- ================= Keyboard shortcuts ================= -->
+  <div class="modal" id="shortcuts-modal" hidden>
+    <div class="modal__backdrop" data-close="shortcuts-modal"></div>
+    <div class="modal__panel modal__panel--narrow" role="dialog" aria-modal="true" aria-labelledby="shortcuts-title">
+      <header class="modal__head">
+        <div>
+          <h2 class="modal__title" id="shortcuts-title">Keyboard shortcuts</h2>
+          <p class="modal__sub">Move faster without leaving the keyboard.</p>
+        </div>
+        <button type="button" class="icon-btn" data-close="shortcuts-modal" aria-label="Close dialog">
+          <svg class="icon" aria-hidden="true"><use href="#i-x"></use></svg>
+        </button>
+      </header>
+      <div class="modal__body">
+        <div class="shortcuts-grid">
+          <div class="shortcut"><span><kbd>N</kbd></span><span>New task</span></div>
+          <div class="shortcut"><span><kbd>/</kbd></span><span>Search</span></div>
+          <div class="shortcut"><span><kbd>?</kbd></span><span>This sheet</span></div>
+          <div class="shortcut"><span><kbd>T</kbd></span><span>Cycle theme</span></div>
+          <div class="shortcut"><span><kbd>Esc</kbd></span><span>Close / clear</span></div>
+          <div class="shortcut"><span><kbd>1</kbd>–<kbd>7</kbd></span><span>Switch views</span></div>
+          <div class="shortcut"><span><kbd>↑</kbd><kbd>↓</kbd></span><span>Move between tasks</span></div>
+          <div class="shortcut"><span><kbd>Space</kbd></span><span>Complete a task</span></div>
+          <div class="shortcut"><span><kbd>E</kbd></span><span>Edit a task</span></div>
+          <div class="shortcut"><span><kbd>S</kbd></span><span>Star a task</span></div>
+          <div class="shortcut"><span><kbd>X</kbd></span><span>Select a task</span></div>
+          <div class="shortcut"><span><kbd>Del</kbd></span><span>Delete a task</span></div>
+        </div>
+        <p class="modal__text">Press <kbd>Shift</kbd> + <kbd>↑</kbd>/<kbd>↓</kbd> to reorder in manual sort.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="toast-stack" id="toast-stack" aria-live="polite" aria-atomic="false"></div>
+
+  <script src="js/utils.js"></script>
+  <script src="js/store.js"></script>
+  <script src="js/charts.js"></script>
+  <script src="js/app.js"></script>
+</body>
+</html>
